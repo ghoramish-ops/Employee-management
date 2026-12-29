@@ -1,0 +1,113 @@
+/* Exact design tokens extracted from https://demo.codeandchill.store/horalo/dashboard */
+:root {
+  --bg: #e5e5df;
+  --frame: #f2f2f0;
+  --card: #fbfbfa;
+  --card-2: #f2f2f0;
+  --card-3: #1616160d;
+  --well: #ecece8;
+  --ink: #171714;
+  --ink-2: #33332e;
+  --muted: #6a6a62;
+  --line: #16161413;
+  --line-2: #16161424;
+  --track: #ecece8;
+  --accent: #161616;
+  --accent-hi: #373737;
+  --accent-ink: #fafaf8;
+  --accent-soft: #e9e9e8;
+  --accent-2: #d2d2cd;
+  --accent-2-ink: #141414;
+  --good: #1d7442;
+  --good-soft: #e3f2e8;
+  --bad: #b3261e;
+  --bad-soft: #f9e6e4;
+  --warn: #a4520a;
+  --warn-soft: #f8ece0;
+  --info: #1c4e89;
+  --info-soft: #e5eef8;
+  --tip: #161616;
+  --tip-ink: #f4f4f1;
+
+  --font-sans: "Urbanist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-sans);
+  --text-scale: 1;
+  --fs-2xs: calc(11px * var(--text-scale));
+  --fs-xs: calc(12px * var(--text-scale));
+  --fs-sm: calc(12.5px * var(--text-scale));
+  --fs-md: calc(13.5px * var(--text-scale));
+  --fs-base: calc(14px * var(--text-scale));
+  --fs-lg: calc(15px * var(--text-scale));
+  --fs-xl: calc(17px * var(--text-scale));
+  --fs-2xl: calc(20px * var(--text-scale));
+  --fs-3xl: calc(22px * var(--text-scale));
+  --fs-4xl: calc(26px * var(--text-scale));
+  --fs-display: calc(34px * var(--text-scale));
+
+  --pad: 18px;
+  --row-pad: 10px;
+  --gap: 14px;
+  --app-pad: 26px;
+  --max: 1560px;
+  --side-w: 264px;
+  --side-mini: 76px;
+  --radius: 16px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px #1616140a;
+  --shadow-lg: 0 2px 6px #1616140f, 0 30px 64px -24px #1616144d;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --focus-ring: 2px;
+}
+
+[data-theme="dark"] {
+  --bg: #090909;
+  --frame: #121211;
+  --card: #1b1b1a;
+  --card-2: #252522;
+  --card-3: #ffffff0f;
+  --well: #2d2d2a;
+  --track: #2a2a28;
+  --ink: #eeeeec;
+  --ink-2: #d3d3cf;
+  --muted: #a9a9a2;
+  --line: #ffffff14;
+  --line-2: #ffffff26;
+  --accent: #e9e9e7;
+  --accent-hi: #c8c8c7;
+  --accent-ink: #141414;
+  --accent-soft: #2e2e2b;
+  --accent-2: #4e4e4c;
+  --accent-2-ink: #eeeeec;
+  --good: #7fd49b;
+  --good-soft: #17301f;
+  --bad: #ff9c92;
+  --bad-soft: #3a1a17;
+  --warn: #f5b961;
+  --warn-soft: #36260f;
+  --info: #96bdf2;
+  --info-soft: #172537;
+  --tip: #eeeeec;
+  --tip-ink: #141414;
+}
+
+[data-palette="pine"] { --accent: #1f4a3a; --accent-hi: #2b634e; --accent-2: #bfd6c8; --accent-soft: #e2ede6; }
+[data-palette="harbour"] { --accent: #1c3d63; --accent-hi: #275182; --accent-2: #bccfe6; --accent-soft: #e2eaf4; }
+[data-palette="terracotta"] { --accent: #8b3a20; --accent-hi: #a64628; --accent-2: #e6c9b8; --accent-soft: #f5e9e2; }
+[data-palette="ochre"] { --accent: #5e430f; --accent-hi: #7a5815; --accent-2: #e6d39f; --accent-soft: #f4eedc; }
+
+[data-theme="dark"][data-palette="pine"] { --accent: #8ec9ad; --accent-ink: #10241c; --accent-2: #2d4c3e; }
+[data-theme="dark"][data-palette="harbour"] { --accent: #8eb5e3; --accent-ink: #0f2033; --accent-2: #2b4361; }
+[data-theme="dark"][data-palette="terracotta"] { --accent: #e8a186; --accent-ink: #2b120a; --accent-2: #573022; }
+[data-theme="dark"][data-palette="ochre"] { --accent: #e0c377; --accent-ink: #261b05; --accent-2: #4c3b19; }
+
+[data-density="compact"] { --pad: 13px; --row-pad: 7px; --gap: 10px; --app-pad: 18px; }
+[data-motion="calm"] * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

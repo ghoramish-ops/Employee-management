@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-palette="graphite">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Horalo — Time Tracking &amp; Team Attendance</title>
+  <meta name="description" content="Login-free employee time-tracking and team attendance dashboard." />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/pages.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-top">
+        <a href="/dashboard" class="brand" data-nav="/dashboard">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+              <rect x="2" y="2" width="28" height="28" rx="8" fill="currentColor" />
+              <path d="M16 8.5v7.5l5 3" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="16" cy="16" r="2" fill="var(--accent-ink)" />
+            </svg>
+          </span>
+          <span class="brand-name">Horalo</span>
+        </a>
+        <button type="button" class="icon-btn sidebar-collapse-btn" id="sidebarCollapseBtn" aria-label="Toggle sidebar" title="Collapse sidebar">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav" aria-label="Workspace sections"></nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="profile-btn" id="sidebarProfileBtn" data-nav="/settings/profile" aria-label="Workspace profile settings">
+          <span class="avatar avatar-sm" style="background: var(--accent); color: var(--accent-ink)">TV</span>
+          <span class="profile-meta">
+            <strong id="sidebarProfileName">Tomás Vidal</strong>
+            <span>Operations Lead · Fernhill</span>
+          </span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+    <div class="app-main">
+      <header class="topbar" role="banner">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M3 6h18M3 12h18M3 18h18" />
+            </svg>
+          </button>
+
+          <button type="button" class="search-trigger" id="globalSearchTrigger" aria-label="Search employees, projects, tasks">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <span class="search-trigger-text">Search employees, projects, tasks…</span>
+            <kbd>⌘K</kbd>
+          </button>
+        </div>
+
+        <div class="topbar-right">
+          <span class="date-pill" id="headerDatePill">Nov 04 – Dec 30, 2026</span>
+
+          <div class="popover-wrap">
+            <button type="button" class="icon-btn" id="notifBtn" aria-label="Notifications" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 01-3.46 0" />
+              </svg>
+              <span class="notif-dot" id="notifDot" hidden></span>
+            </button>
+            <div class="popover" id="notifPopover" hidden aria-label="Notifications panel"></div>
+          </div>
+
+          <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Toggle dark mode" title="Toggle theme">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+            </svg>
+          </button>
+
+          <button type="button" class="icon-btn" data-nav="/settings/appearance" aria-label="Appearance settings" title="Appearance">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+            </svg>
+          </button>
+
+          <div class="popover-wrap">
+            <button type="button" class="btn btn-primary" id="addNewBtn">+ Add New</button>
+            <div class="popover popover-sm" id="addNewMenu" hidden>
+              <button type="button" class="menu-item" data-action="new-time">Log time entry</button>
+              <button type="button" class="menu-item" data-action="new-employee">Add employee</button>
+              <button type="button" class="menu-item" data-action="new-project">New project</button>
+              <button type="button" class="menu-item" data-action="new-task">New task</button>
+              <button type="button" class="menu-item" data-action="new-leave">Request leave</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main-content" id="mainContent" tabindex="-1" aria-live="polite">
+        <div class="loading-state">Loading workspace…</div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile quick tab bar matching reference -->
+  <nav class="tabbar" aria-label="Quick">
+    <button type="button" class="tabbar-item" data-nav="/dashboard">Home</button>
+    <button type="button" class="tabbar-item" data-nav="/time">Time</button>
+    <button type="button" class="tabbar-item" data-nav="/attendance">Attendance</button>
+    <button type="button" class="tabbar-item" data-nav="/tasks">Tasks</button>
+  </nav>
+
+  <!-- Modal Container -->
+  <div class="modal-overlay" id="modalOverlay" hidden role="dialog" aria-modal="true">
+    <div class="modal-card" id="modalCard"></div>
+  </div>
+
+  <!-- Global Search Palette -->
+  <div class="modal-overlay" id="searchOverlay" hidden role="dialog" aria-modal="true" aria-label="Global search">
+    <div class="modal-card search-modal">
+      <div class="search-modal-head">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+        </svg>
+        <input type="text" id="globalSearchInput" placeholder="Search employees, projects, tasks…" autocomplete="off" />
+        <button type="button" class="btn btn-ghost btn-sm" id="closeSearchBtn">Esc</button>
+      </div>
+      <div class="search-results" id="globalSearchResults"></div>
+    </div>
+  </div>
+
+  <!-- Toast stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/js/utils.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/charts.js"></script>
+  <script src="/js/components.js"></script>
+  <script src="/js/views.js"></script>
+  <script src="/js/views-extra.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
