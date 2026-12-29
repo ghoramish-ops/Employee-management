@@ -3,6 +3,7 @@
 const express = require('../utils/httpCompat');
 const { getDb } = require('../database/db');
 const { validateTimeEntry, parsePositiveInt } = require('../services/validation');
+const { localDateString } = require('../utils/dates');
 
 const router = express.Router();
 const ENTRY_STATUSES = ['Draft', 'Pending', 'Approved', 'Declined'];
@@ -119,7 +120,7 @@ router.post('/timer/stop', (_req, res) => {
   if (!active) return res.status(404).json({ error: 'No active timer is currently running.' });
 
   const elapsedMins = Math.max(1, Math.min(1440, Math.round((Date.now() - new Date(active.started_at).getTime()) / 60000)));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateString();
 
   db.prepare('UPDATE active_timers SET is_running = 0 WHERE id = ?').run(active.id);
   const entryInfo = db.prepare(`
