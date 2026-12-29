@@ -10,6 +10,12 @@ function localDateString(date = new Date()) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
+function localTimeString(date = new Date()) {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: config.timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).format(date);
+}
+
 function isValidDateString(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split('-').map(Number);
@@ -26,4 +32,4 @@ function mondayOfWeek(value) {
 
 function formatUtcDate(date) { return date.toISOString().slice(0, 10); }
 
-module.exports = { localDateString, isValidDateString, mondayOfWeek, formatUtcDate };
+module.exports = { localDateString, localTimeString, isValidDateString, mondayOfWeek, formatUtcDate };
