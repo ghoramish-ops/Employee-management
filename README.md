@@ -1,4 +1,4 @@
-# Horalo Clone
+
 
 Employee time-tracking and team attendance dashboard inspired by Horalo.
 
