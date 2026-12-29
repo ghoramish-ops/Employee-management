@@ -6,7 +6,9 @@ Both source applications are present in one repository and run behind a single p
 
 - Repository: https://github.com/ghoramish-ops/Employee-management/tree/merge/unified-app
 - Pull request: https://github.com/ghoramish-ops/Employee-management/pull/2
-- Current integration commit: `253eae112848a5886c97d834dda6fafbf03511dc`
+- Integration foundation commit (based on App A source): `e559040a09ddbdeca5362ab75760b7098b6897df`
+- Latest application/test commit: `253eae112848a5886c97d834dda6fafbf03511dc`
+- Final reviewed PR head before merge: `32750c29b0f2f04e69b9c79b16bf4c798dc5f090` (documentation/report commit; application code unchanged)
 - Employee source snapshot: `198869e5623bd87f83321dabefc4bb31013ccfa5`
 - Inventory source snapshot: `8ae0ae28e578d15b8af8b54c0bf386c473c4727b`
 
@@ -105,7 +107,12 @@ There are no app source edits. Ports and DB paths are passed by environment from
 
 ## Verification evidence
 
-GitHub Actions completed successfully for the full Node 22 and Node 24 matrix on integration commit `e559040a09ddbdeca5362ab75760b7098b6897df`:
+GitHub Actions completed successfully for the full Node 22 and Node 24 matrix on the final reviewed PR head `32750c29b0f2f04e69b9c79b16bf4c798dc5f090` (application code is identical to the tested application/test commit `253eae112848a5886c97d834dda6fafbf03511dc`).
+
+- Push CI: https://github.com/ghoramish-ops/Employee-management/actions/runs/52604713484
+- Pull request CI: https://github.com/ghoramish-ops/Employee-management/actions/runs/52604721169
+
+Both runs completed with `success` for Node 22 and Node 24.
 
 | Gate | Node 22 | Node 24 |
 |---|---:|---:|
@@ -123,7 +130,7 @@ The lint and build steps each checked 36 employee JavaScript files, 18 inventory
 
 The gateway suite verifies aggregate health, App A's 401/200 Basic-auth behavior, CSRF rejection without valid tokens, App B's unauthenticated behavior with CSRF retained, employee/product CRUD, distinct dashboard payloads, separate SQLite schemas, data persistence across an app restart, and gateway rejection of identical DB paths.
 
-The follow-up commit `99f5bc884c6f8325dfff595eee862c058040560a` additionally strengthens the gateway test to assert frontend HTML asset-prefix rewriting and rewritten SPA navigation paths. These assertions use direct string checks to keep the lint pass clean. Its CI run is tracked at https://github.com/ghoramish-ops/Employee-management/actions/runs/52604365437.
+The latest gateway test additionally asserts frontend HTML asset-prefix rewriting, rewritten SPA navigation paths, and app-prefixed API/CSRF URLs. These checks passed on Node 22 and Node 24 in the final reviewed PR runs linked above.
 
 ## Run locally
 
@@ -154,7 +161,7 @@ npm run verify:dev
 
 ## Git history/provenance note
 
-The App A source commit is the first parent of the integration commit. The requested App B source snapshot is retained in `apps/inventory2/`, and its exact source SHA is recorded in `MIGRATION_NOTES.md` and the integration commit message. A true cross-repository Git parent link could not be created with the connected GitHub Git API: GitHub rejected the inventory SHA as an unavailable commit object in App A's repository (HTTP 422). The report does not represent that snapshot as a Git-DAG ancestor.
+The App A source commit is the first parent of integration foundation commit `e559040a09ddbdeca5362ab75760b7098b6897df`. The requested App B source snapshot is retained in `apps/inventory2/`, and its exact source SHA is recorded in `MIGRATION_NOTES.md` and the integration commit message. A true cross-repository Git parent link could not be created with the connected GitHub Git API: the create-commit request was rejected with HTTP 422 because the inventory SHA was not an available commit object in App A's repository. The report does not represent that snapshot as a Git-DAG ancestor.
 
 ## Operational caution
 
