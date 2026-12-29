@@ -13,7 +13,7 @@ Both source applications are present in one repository and run behind a single p
 - Employee source snapshot: `198869e5623bd87f83321dabefc4bb31013ccfa5`
 - Inventory source snapshot: `8ae0ae28e578d15b8af8b54c0bf386c473c4727b`
 
-PR #2 was merged into `main` on 2026-12-29T20:34:52Z using a normal merge commit (no force-push or history rewrite). `main` now points to `41cf7172f1ced347fd1f9ea7a53e0e6bc2335cf7`. Merge commit parents are the previous App A `main` commit `198869e5623bd87f83321dabefc4bb31013ccfa5` and the reviewed feature branch head `61c7e9cc07f1e66aa29b7b5935ce13e7eea63fa6`.
+PR #2 was merged into `main` on 2026-12-29T20:34:52Z using a normal merge commit (no force-push or history rewrite). The PR merge commit is `41cf7172f1ced347fd1f9ea7a53e0e6bc2335cf7`. A documentation-only follow-up commit, `c3c36eae262fbf66d49c0c1d445538230d2ef852`, refreshed this report after the merge; it did not modify application code. The merge commit parents are the previous App A `main` commit `198869e5623bd87f83321dabefc4bb31013ccfa5` and the reviewed feature branch head `61c7e9cc07f1e66aa29b7b5935ce13e7eea63fa6`.
 
 ## Layout
 
