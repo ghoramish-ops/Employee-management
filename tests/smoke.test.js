@@ -159,6 +159,43 @@ test('project tracked hours stay in sync when time entries are created, edited, 
   await req('DELETE', `/api/employees/${employee.json.id}`, null, headers);
 });
 
+test('starting a second timer finalizes the first timer instead of losing its work', async () => {
+  const headers = { 'x-csrf-token': csrfToken, Cookie: csrfCookie };
+  const suffix = Date.now();
+  const employee = await req('POST', '/api/employees', {
+    name: 'Timer QA User', title: 'QA Engineer', team: 'Engineering',
+    email: `timer-${suffix}@fernhill.studio`, status: 'Working'
+  }, headers);
+  assert.equal(employee.status, 201);
+  const project = await req('POST', '/api/projects', {
+    name: `Timer QA Project ${suffix}`, client: 'QA Client', budget_hours: 10
+  }, headers);
+  assert.equal(project.status, 201);
+  const missingEmployee = await req('POST', '/api/time/timer/start', { task_title: 'No employee' }, headers);
+  assert.equal(missingEmployee.status, 400);
+  const first = await req('POST', '/api/time/timer/start', {
+    employee_id: employee.json.id, project_id: project.json.id, task_title: `Timer first ${suffix}`
+  }, headers);
+  assert.equal(first.status, 201);
+  const second = await req('POST', '/api/time/timer/start', {
+    employee_id: employee.json.id, task_title: `Timer second ${suffix}`
+  }, headers);
+  assert.equal(second.status, 201);
+  const logged = await req('GET', `/api/time?q=Timer%20first%20${suffix}`);
+  assert.equal(logged.status, 200);
+  assert.equal(logged.json.items.length, 1);
+  assert.match(logged.json.items[0].start_time, /^\\d{2}:\\d{2}$/);
+  const tracked = await req('GET', `/api/projects/${project.json.id}`);
+  assert.ok(tracked.json.tracked_hours > 0);
+  const stopped = await req('POST', '/api/time/timer/stop', {}, headers);
+  assert.equal(stopped.status, 200);
+  assert.match(stopped.json.entry.start_time, /^\\d{2}:\\d{2}$/);
+  const allEntries = await req('GET', `/api/time?q=Timer%20${suffix}`);
+  for (const item of allEntries.json.items) await req('DELETE', `/api/time/${item.id}`, null, headers);
+  await req('DELETE', `/api/projects/${project.json.id}`, null, headers);
+  await req('DELETE', `/api/employees/${employee.json.id}`, null, headers);
+});
+
 test('time entries search, sort, pagination, and CSV export work', async () => {
   const list = await req('GET', '/api/time?page=1&limit=5&sort=duration_minutes&order=desc');
   assert.equal(list.status, 200);
