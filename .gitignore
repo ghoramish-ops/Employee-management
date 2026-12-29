@@ -12,6 +12,8 @@ tmp/
 temp/
 .DS_Store
 Thumbs.db
-horalo-clone.zip
-reports/screenshots/reference/
-data/
+playwright-report/
+test-results/
+coverage/
+data/*
+!data/.gitkeep

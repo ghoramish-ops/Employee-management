@@ -1,21 +1,84 @@
+# Horalo Unified Workspace
 
+One public gateway fronts two separate applications. Their business logic, schemas, databases, and authentication models remain independent.
 
-Employee time-tracking and team attendance dashboard inspired by Horalo.
+## Architecture
 
-## Stack
-- Node.js 22.13+
-- Express 4
-- Vanilla HTML, CSS, and JavaScript
-- SQLite via node:sqlite with a Python sqlite3 compatibility fallback
+```text
+                        Browser / public traffic
+                                  |
+                           :8080 Gateway
+                      /employee/*   /inventory/*
+                           |               |
+                     strip prefix     strip prefix
+                           |               |
+                  127.0.0.1:3456   127.0.0.1:3000
+                 Employee app A    Inventory app B
+                           |               |
+                    /data/employee.db /data/inventory.db
+```
 
-## Local development
-Copy .env.example to .env, run npm install, then npm start. Open http://127.0.0.1:3456/dashboard. Local development stays login-free and binds to 127.0.0.1. Set APP_TIME_ZONE to an IANA timezone (default: Asia/Dhaka) so attendance and timer dates follow your workspace's local calendar.
+- `/employee/*` is forwarded to Employee-management with the prefix removed.
+- `/inventory/*` is forwarded to inventory2 with the prefix removed.
+- `/` is the unified landing page.
+- `/gateway/health` probes both `/api/health` endpoints and reports each result.
+- Browser-facing asset/API paths and CSRF cookie paths are rewritten at the gateway; application source and business handlers remain unmodified.
 
-## Production security
-Production startup is blocked unless ACCESS_PASSWORD is configured with at least 16 characters. Set NODE_ENV=production, ACCESS_USERNAME (defaults to admin), and ACCESS_PASSWORD. HTTP Basic authentication protects every page and API route. Use HTTPS at the hosting provider or reverse proxy. Do not expose the app publicly without HTTPS and a strong password. Production defaults to HOST=0.0.0.0.
+## Authentication model
 
-## Database
-SQLite is suitable for local development or a single persistent-disk instance. Do not use ephemeral serverless storage for production data. A managed database migration can be planned separately.
+| Surface | Authentication | CSRF |
+|---|---|---|
+| Gateway / landing / `/gateway/health` | None added by gateway | Not applicable |
+| Employee app A (`/employee/*`) | Original HTTP Basic behavior, configured by `ACCESS_USERNAME` / `ACCESS_PASSWORD` | Original double-submit CSRF behavior |
+| Inventory app B (`/inventory/*`) | None (unchanged from source app) | Original double-submit CSRF behavior |
 
-## Tests
-Run npm test for API smoke tests. Install Chromium with npx playwright install chromium, then run npm run test:e2e. Playwright starts an isolated test server on port 3457 with a separate SQLite file.
+The gateway does not add authentication or unify identities. In production, configure a strong employee password and HTTPS. Inventory remains intentionally unauthenticated because that behavior was explicitly retained; do not expose inventory data beyond a network boundary you trust.
+
+## Ports and data
+
+| Component | Listener | Bind |
+|---|---:|---|
+| Gateway | `GATEWAY_PORT` (default 8080) | `GATEWAY_HOST` |
+| Employee | `EMPLOYEE_PORT` (default 3456) | `127.0.0.1` only |
+| Inventory | `INVENTORY_PORT` (default 3000) | `127.0.0.1` only |
+
+The apps receive separate `DB_PATH` values from the service runner:
+- Employee: `DATA_DIR/employee.db`
+- Inventory: `DATA_DIR/inventory.db`
+
+The gateway hard-fails startup if the resolved database paths are the same.
+
+## Run locally
+
+Requires Node.js 22.13+ and npm.
+
+```bash
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Open:
+- `http://localhost:8080/` — landing page
+- `http://localhost:8080/employee/dashboard` — employee workspace (Basic auth when configured)
+- `http://localhost:8080/inventory/dashboard` — inventory workspace
+- `http://localhost:8080/gateway/health` — aggregate service health
+
+Only the gateway is publicly exposed. Both app listeners are loopback-only.
+
+## Verify
+
+```bash
+npm install
+npm run lint
+npm run build
+npm test
+npm run test:e2e
+```
+
+The root scripts fan out to each module with `concurrently`. The original app-specific test suites are preserved; the gateway suite additionally tests auth, CSRF, CRUD, persistence, database separation, routing, and health aggregation.
+
+## Source commits
+
+- Employee-management: `198869e5623bd87f83321dabefc4bb31013ccfa5`
+- inventory2: `8ae0ae28e578d15b8af8b54c0bf386c473c4727b`
