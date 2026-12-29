@@ -1,36 +1,21 @@
-# Horalo Clone (Login-Free)
+# Horalo Clone
 
-Complete login-free employee time-tracking and team attendance dashboard inspired by `https://demo.codeandchill.store/horalo/dashboard`.
+Employee time-tracking and team attendance dashboard inspired by Horalo.
 
 ## Stack
-- Node.js 22.5+ / 24
+- Node.js 22.13+
 - Express 4
-- Vanilla HTML, CSS, and JavaScript (zero frontend frameworks)
-- SQLite via `node:sqlite` `DatabaseSync` (WAL, foreign keys, prepared statements, indexes)
-- `dotenv` and `cookie-parser`
+- Vanilla HTML, CSS, and JavaScript
+- SQLite via node:sqlite with a Python sqlite3 compatibility fallback
 
-## Hard Guarantee: Login-Free
-- Zero login form, registration form, password field, sign-in button, auth gate, auth redirect, auth middleware, or auth tables.
-- Opens directly to `/dashboard`. Every page is reachable without credentials.
+## Local development
+Copy .env.example to .env, run npm install, then npm start. Open http://127.0.0.1:3456/dashboard. Local development stays login-free and binds to 127.0.0.1.
 
-## Quick Start (Windows PowerShell 5.1)
-```powershell
-.\build.ps1
-.\start.ps1
-.\status.ps1
-.\stop.ps1
-```
+## Production security
+Production startup is blocked unless ACCESS_PASSWORD is configured with at least 16 characters. Set NODE_ENV=production, ACCESS_USERNAME (defaults to admin), and ACCESS_PASSWORD. HTTP Basic authentication protects every page and API route. Use HTTPS at the hosting provider or reverse proxy. Do not expose the app publicly without HTTPS and a strong password. Production defaults to HOST=0.0.0.0.
 
-## Quick Start (CLI / Git Bash)
-```bash
-cp .env.example .env
-npm install
-npm start
-```
-Then open `http://127.0.0.1:3456/dashboard`.
+## Database
+SQLite is suitable for local development or a single persistent-disk instance. Do not use ephemeral serverless storage for production data. A managed database migration can be planned separately.
 
 ## Tests
-```bash
-npm test
-npm run test:e2e
-```
+Run npm test for API smoke tests. Install Chromium with npx playwright install chromium, then run npm run test:e2e. Playwright starts an isolated test server on port 3457 with a separate SQLite file.
