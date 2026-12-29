@@ -3,6 +3,7 @@
 const express = require('../utils/httpCompat');
 const { getDb } = require('../database/db');
 const { parsePositiveInt } = require('../services/validation');
+const { localDateString, isValidDateString } = require('../utils/dates');
 
 const router = express.Router();
 
@@ -34,7 +35,7 @@ router.get('/', (req, res) => {
 router.post('/', (req, res) => {
   const db = getDb();
   const employeeId = parsePositiveInt(req.body.employee_id);
-  const recordDate = req.body.record_date === undefined ? new Date().toISOString().slice(0, 10) : String(req.body.record_date);
+  const recordDate = req.body.record_date === undefined ? localDateString() : String(req.body.record_date);
   const status = String(req.body.status || 'On time');
   const mode = req.body.mode === 'Remote' ? 'Remote' : 'Office';
   const checkIn = req.body.check_in ? String(req.body.check_in).slice(0, 10) : null;
