@@ -184,12 +184,12 @@ test('starting a second timer finalizes the first timer instead of losing its wo
   const logged = await req('GET', `/api/time?q=Timer%20first%20${suffix}`);
   assert.equal(logged.status, 200);
   assert.equal(logged.json.items.length, 1);
-  assert.match(logged.json.items[0].start_time, /^\\d{2}:\\d{2}$/);
+  assert.match(logged.json.items[0].start_time, /^\d{2}:\d{2}$/);
   const tracked = await req('GET', `/api/projects/${project.json.id}`);
   assert.ok(tracked.json.tracked_hours > 0);
   const stopped = await req('POST', '/api/time/timer/stop', {}, headers);
   assert.equal(stopped.status, 200);
-  assert.match(stopped.json.entry.start_time, /^\\d{2}:\\d{2}$/);
+  assert.match(stopped.json.entry.start_time, /^\d{2}:\d{2}$/);
   const allEntries = await req('GET', `/api/time?q=Timer%20${suffix}`);
   for (const item of allEntries.json.items) await req('DELETE', `/api/time/${item.id}`, null, headers);
   await req('DELETE', `/api/projects/${project.json.id}`, null, headers);
