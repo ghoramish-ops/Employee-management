@@ -4,15 +4,16 @@
 
 Both source applications are present in one repository and run behind a single public Express gateway. The target branch is `merge/unified-app` in `ghoramish-ops/Employee-management`.
 
-- Repository: https://github.com/ghoramish-ops/Employee-management/tree/merge/unified-app
+- Repository: https://github.com/ghoramish-ops/Employee-management/tree/main
 - Pull request: https://github.com/ghoramish-ops/Employee-management/pull/2
 - Integration foundation commit (based on App A source): `e559040a09ddbdeca5362ab75760b7098b6897df`
 - Latest application/test commit: `253eae112848a5886c97d834dda6fafbf03511dc`
-- Final reviewed PR head before merge: `32750c29b0f2f04e69b9c79b16bf4c798dc5f090` (documentation/report commit; application code unchanged)
+- Final reviewed PR head before merge: `61c7e9cc07f1e66aa29b7b5935ce13e7eea63fa6` (documentation/report correction; application code unchanged)
+- Merge commit now on `main`: `41cf7172f1ced347fd1f9ea7a53e0e6bc2335cf7`
 - Employee source snapshot: `198869e5623bd87f83321dabefc4bb31013ccfa5`
 - Inventory source snapshot: `8ae0ae28e578d15b8af8b54c0bf386c473c4727b`
 
-The PR remains open and targets `main`; the protected/default branch was not modified.
+PR #2 was merged into `main` on 2026-12-29T20:34:52Z using a normal merge commit (no force-push or history rewrite). `main` now points to `41cf7172f1ced347fd1f9ea7a53e0e6bc2335cf7`. Merge commit parents are the previous App A `main` commit `198869e5623bd87f83321dabefc4bb31013ccfa5` and the reviewed feature branch head `61c7e9cc07f1e66aa29b7b5935ce13e7eea63fa6`.
 
 ## Layout
 
@@ -107,12 +108,13 @@ There are no app source edits. Ports and DB paths are passed by environment from
 
 ## Verification evidence
 
-GitHub Actions completed successfully for the full Node 22 and Node 24 matrix on the final reviewed PR head `32750c29b0f2f04e69b9c79b16bf4c798dc5f090` (application code is identical to the tested application/test commit `253eae112848a5886c97d834dda6fafbf03511dc`).
+GitHub Actions completed successfully for the final reviewed PR head `61c7e9cc07f1e66aa29b7b5935ce13e7eea63fa6` and again after merge on `main` at `41cf7172f1ced347fd1f9ea7a53e0e6bc2335cf7`.
 
-- Push CI: https://github.com/ghoramish-ops/Employee-management/actions/runs/52604713484
-- Pull request CI: https://github.com/ghoramish-ops/Employee-management/actions/runs/52604721169
+- Pre-merge push CI: https://github.com/ghoramish-ops/Employee-management/actions/runs/52608040946
+- Pre-merge PR CI: https://github.com/ghoramish-ops/Employee-management/actions/runs/52608054610
+- **Post-merge `main` CI (Node 22 and Node 24):** https://github.com/ghoramish-ops/Employee-management/actions/runs/52608363742
 
-Both runs completed with `success` for Node 22 and Node 24.
+All three runs completed with `success`. The post-merge run checked out the merge commit on `main` and passed install, lint, build, API/gateway tests, both Playwright suites, and `npm run dev` startup on both runtimes.
 
 | Gate | Node 22 | Node 24 |
 |---|---:|---:|
