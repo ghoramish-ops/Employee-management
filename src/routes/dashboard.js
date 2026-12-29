@@ -7,6 +7,13 @@ const router = express.Router();
 
 router.get('/', (req, res) => {
   const db = getDb();
+  const today = new Date();
+  const todayIso = today.toISOString().slice(0, 10);
+  const weekStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  weekStart.setUTCDate(weekStart.getUTCDate() - ((weekStart.getUTCDay() + 6) % 7));
+  const weekEnd = new Date(weekStart); weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
+  const previousWeekStart = new Date(weekStart); previousWeekStart.setUTCDate(previousWeekStart.getUTCDate() - 7);
+  const iso = (date) => date.toISOString().slice(0, 10);
   const totalTrackedRow = db.prepare('SELECT COALESCE(SUM(tracked_hours), 0) AS total FROM projects').get();
   const empCount = db.prepare('SELECT COUNT(*) AS c FROM employees WHERE is_active = 1').get();
   const workingNow = db.prepare("SELECT COUNT(*) AS c FROM employees WHERE is_active = 1 AND status IN ('Working','In meeting')").get();
@@ -16,14 +23,14 @@ router.get('/', (req, res) => {
   const attStats = db.prepare(`
     SELECT status, COUNT(*) AS count
     FROM attendance_records
-    WHERE record_date = '2026-12-30'
+    WHERE record_date = ?
     GROUP BY status
-  `).all();
+  `).all(todayIso);
 
   const attMap = { 'On time': 0, 'Late': 0, 'Remote': 0, 'On leave': 0, 'Absent': 0 };
   for (const r of attStats) attMap[r.status] = r.count;
-  const totalAtt = Object.values(attMap).reduce((a, b) => a + b, 0) || 1;
-  const onTimePct = (((attMap['On time'] + attMap['Remote']) / totalAtt) * 100).toFixed(1);
+  const totalAtt = Object.values(attMap).reduce((a, b) => a + b, 0);
+  const onTimePct = totalAtt ? (((attMap['On time'] + attMap['Remote']) / totalAtt) * 100).toFixed(1) : '0.0';
 
   const activeTimer = db.prepare(`
     SELECT t.*, e.name AS employee_name, p.name AS project_name, p.color AS project_color
@@ -93,19 +100,39 @@ router.get('/', (req, res) => {
   const settingsRows = db.prepare('SELECT key, value FROM workspace_settings').all();
   const settings = Object.fromEntries(settingsRows.map((r) => [r.key, r.value]));
 
-  const weeklySeries = [
-    { label: 'Mon', productive: 412, idle: 48, employees: 22 },
-    { label: 'Tue', productive: 438, idle: 42, employees: 23 },
-    { label: 'Wed', productive: 451, idle: 39, employees: 24 },
-    { label: 'Thu', productive: 429, idle: 51, employees: 22 },
-    { label: 'Fri', productive: 396, idle: 64, employees: 21 },
-    { label: 'Sat', productive: 124, idle: 18, employees: 7 },
-    { label: 'Sun', productive: 88, idle: 12, employees: 5 }
-  ];
-
+  const dailyRows = db.prepare(`
+    SELECT entry_date,
+      SUM(CASE WHEN category IN ('Productive','Meeting') THEN duration_minutes ELSE 0 END) AS productive,
+      SUM(CASE WHEN category IN ('Idle','Break') THEN duration_minutes ELSE 0 END) AS idle,
+      COUNT(DISTINCT employee_id) AS employees
+    FROM time_entries WHERE entry_date BETWEEN ? AND ? GROUP BY entry_date
+  `).all(iso(weekStart), iso(weekEnd));
+  const dailyMap = new Map(dailyRows.map((row) => [row.entry_date, row]));
+  const weeklySeries = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(weekStart); date.setUTCDate(date.getUTCDate() + i);
+    const row = dailyMap.get(iso(date)) || {};
+    return { label: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i],
+      productive: row.productive || 0, idle: row.idle || 0, employees: row.employees || 0 };
+  });
+  const attendanceRows = db.prepare(`
+    SELECT record_date, status, COUNT(*) AS count FROM attendance_records
+    WHERE record_date BETWEEN ? AND ? GROUP BY record_date, status
+  `).all(iso(previousWeekStart), iso(weekEnd));
+  const attendanceMap = new Map();
+  for (const row of attendanceRows) {
+    if (!attendanceMap.has(row.record_date)) attendanceMap.set(row.record_date, { present: 0, total: 0 });
+    const day = attendanceMap.get(row.record_date);
+    day.total += row.count;
+    if (row.status === 'On time' || row.status === 'Remote') day.present += row.count;
+  }
+  const attendanceForWeek = (startDate) => Array.from({ length: 5 }, (_, i) => {
+    const date = new Date(startDate); date.setUTCDate(date.getUTCDate() + i);
+    const day = attendanceMap.get(iso(date));
+    return day && day.total ? Math.round(day.present / day.total * 100) : 0;
+  });
   const attendanceWeekly = {
-    thisWeek: [92, 88, 96, 84, 82],
-    lastWeek: [88, 90, 91, 86, 85],
+    thisWeek: attendanceForWeek(weekStart),
+    lastWeek: attendanceForWeek(previousWeekStart),
     days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
   };
 
