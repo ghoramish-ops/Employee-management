@@ -1,21 +1,41 @@
 {
-  "name": "horalo-clone",
-  "version": "1.0.1",
-  "description": "Employee time-tracking and team attendance dashboard inspired by Horalo.",
-  "main": "server.js",
+  "name": "horalo-unified-workspace",
+  "version": "1.0.0",
   "private": true,
-  "engines": { "node": ">=22.13.0" },
+  "description": "Unified gateway for employee management and inventory operations.",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "test": "node --test tests/smoke.test.js",
-    "test:e2e": "playwright test",
-    "seed": "node src/database/seed.js"
+    "start": "npm run dev",
+    "dev": "concurrently --kill-others --names employee,inventory,gateway \"npm:dev:employee\" \"npm:dev:inventory\" \"npm:dev:gateway\"",
+    "dev:employee": "node scripts/run-service.js employee",
+    "dev:inventory": "node scripts/run-service.js inventory",
+    "dev:gateway": "node scripts/run-service.js gateway",
+    "build": "concurrently --kill-others-on-fail --names employee,inventory,gateway \"npm:build:employee\" \"npm:build:inventory\" \"npm:build:gateway\"",
+    "build:employee": "node scripts/check-js.js apps/employee-management",
+    "build:inventory": "node scripts/check-js.js apps/inventory2",
+    "build:gateway": "node scripts/check-js.js gateway scripts tests",
+    "lint": "concurrently --kill-others-on-fail --names employee,inventory,gateway \"npm:lint:employee\" \"npm:lint:inventory\" \"npm:lint:gateway\"",
+    "lint:employee": "node scripts/check-js.js apps/employee-management",
+    "lint:inventory": "node scripts/check-js.js apps/inventory2",
+    "lint:gateway": "node scripts/check-js.js gateway scripts tests",
+    "test": "concurrently --kill-others-on-fail --names employee,inventory,gateway \"npm:test:employee\" \"npm:test:inventory\" \"npm:test:gateway\"",
+    "test:employee": "node scripts/run-tests.js employee",
+    "test:inventory": "node scripts/run-tests.js inventory",
+    "test:gateway": "node --test tests/gateway.test.js",
+    "test:e2e": "concurrently --kill-others-on-fail --names employee,inventory \"npm:test:e2e:employee\" \"npm:test:e2e:inventory\"",
+    "test:e2e:employee": "node scripts/run-playwright.js employee",
+    "test:e2e:inventory": "node scripts/run-playwright.js inventory",
+    "verify:dev": "node scripts/verify-dev.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
     "dotenv": "^16.4.7",
     "express": "^4.21.2"
   },
-  "devDependencies": { "@playwright/test": "^1.49.1" }
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "concurrently": "^9.2.1"
+  }
 }
