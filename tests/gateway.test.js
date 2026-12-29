@@ -279,8 +279,21 @@ test('dashboard payloads remain distinct and front-end paths are scoped by the g
   const inventoryPage = await fetch(gateway() + '/inventory/dashboard');
   assert.equal(employeePage.status, 200);
   assert.equal(inventoryPage.status, 200);
-  assert.match(await employeePage.text(), /Horalo/);
-  assert.match(await inventoryPage.text(), /Stovra/);
+  const employeeHtml = await employeePage.text();
+  const inventoryHtml = await inventoryPage.text();
+  assert.match(employeeHtml, /Horalo/);
+  assert.match(inventoryHtml, /Stovra/);
+  assert.match(employeeHtml, /href="\\/employee\\/css\\//);
+  assert.match(employeeHtml, /src="\\/employee\\/js\\//);
+  assert.match(inventoryHtml, /href="\\/inventory\\/css\\//);
+  assert.match(inventoryHtml, /src="\\/inventory\\/js\\//);
+
+  const employeeAppJs = await (await fetch(gateway() + '/employee/js/app.js', { headers: employeeHeaders() })).text();
+  const inventoryAppJs = await (await fetch(gateway() + '/inventory/js/app.js')).text();
+  assert.match(employeeAppJs, /pushState\\(\\{\\}, '', '\\/employee' \\+ target\\)/);
+  assert.match(inventoryAppJs, /pushState\\(\\{\\}, '', '\\/inventory' \\+ normalized\\)/);
+  assert.ok(employeeAppJs.includes("window.location.pathname.replace(/^\\/employee/, '')"));
+  assert.ok(inventoryAppJs.includes("window.location.pathname.replace(/^\\/inventory/, '')"));
 
   const employeeApiJs = await (await fetch(gateway() + '/employee/js/api.js', { headers: employeeHeaders() })).text();
   const inventoryApiJs = await (await fetch(gateway() + '/inventory/js/api.js')).text();
