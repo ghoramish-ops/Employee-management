@@ -3,7 +3,7 @@
 const express = require('../utils/httpCompat');
 const { getDb } = require('../database/db');
 const { validateTimeEntry, parsePositiveInt } = require('../services/validation');
-const { localDateString } = require('../utils/dates');
+const { localDateString, localTimeString } = require('../utils/dates');
 
 const router = express.Router();
 const ENTRY_STATUSES = ['Draft', 'Pending', 'Approved', 'Declined'];
@@ -16,6 +16,25 @@ function validReferences(db, employeeId, projectId) {
   if (!db.prepare('SELECT id FROM employees WHERE id = ? AND is_active = 1').get(employeeId)) return 'Please select an active employee.';
   if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return 'Selected project does not exist.';
   return '';
+}
+
+function finalizeTimer(db, active) {
+  const startedMs = Date.parse(active.started_at);
+  const startedAt = Number.isFinite(startedMs) ? new Date(startedMs) : new Date();
+  const elapsedMins = Number.isFinite(startedMs)
+    ? Math.max(1, Math.min(1440, Math.round((Date.now() - startedMs) / 60000)))
+    : 1;
+  db.prepare('UPDATE active_timers SET is_running = 0 WHERE id = ?').run(active.id);
+  const info = db.prepare(`
+    INSERT INTO time_entries (employee_id, project_id, task_title, entry_date, start_time, duration_minutes, category, status, notes)
+    VALUES (?, ?, ?, ?, ?, ?, 'Productive', 'Draft', 'Logged from live timer.')
+  `).run(active.employee_id, active.project_id, active.task_title,
+    localDateString(startedAt), localTimeString(startedAt), elapsedMins);
+  if (active.project_id) recalculateProjectHours(db, [active.project_id]);
+  return {
+    elapsedMinutes: elapsedMins,
+    entry: db.prepare('SELECT * FROM time_entries WHERE id = ?').get(info.lastInsertRowid)
+  };
 }
 
 router.get('/', (req, res) => {
@@ -99,7 +118,8 @@ router.post('/timer/start', (req, res) => {
   const referenceError = validReferences(db, employeeId, projectId);
   if (referenceError) return res.status(400).json({ error: referenceError });
   const taskTitle = String(req.body.task_title || '').trim().slice(0, 180) || 'Focused studio work';
-  db.prepare('UPDATE active_timers SET is_running = 0 WHERE is_running = 1').run();
+  const previousTimer = db.prepare('SELECT * FROM active_timers WHERE is_running = 1 ORDER BY id DESC LIMIT 1').get();
+  if (previousTimer) finalizeTimer(db, previousTimer);
   const info = db.prepare(`
     INSERT INTO active_timers (employee_id, project_id, task_title, started_at, is_running)
     VALUES (?, ?, ?, ?, 1)
@@ -118,19 +138,8 @@ router.post('/timer/stop', (_req, res) => {
   const db = getDb();
   const active = db.prepare('SELECT * FROM active_timers WHERE is_running = 1 ORDER BY id DESC LIMIT 1').get();
   if (!active) return res.status(404).json({ error: 'No active timer is currently running.' });
-
-  const elapsedMins = Math.max(1, Math.min(1440, Math.round((Date.now() - new Date(active.started_at).getTime()) / 60000)));
-  const today = localDateString();
-
-  db.prepare('UPDATE active_timers SET is_running = 0 WHERE id = ?').run(active.id);
-  const entryInfo = db.prepare(`
-    INSERT INTO time_entries (employee_id, project_id, task_title, entry_date, start_time, duration_minutes, category, status, notes)
-    VALUES (?, ?, ?, ?, '09:00', ?, 'Productive', 'Draft', 'Logged from live timer.')
-  `).run(active.employee_id, active.project_id, active.task_title, today, elapsedMins);
-
-  if (active.project_id) recalculateProjectHours(db, [active.project_id]);
-  const entry = db.prepare('SELECT * FROM time_entries WHERE id = ?').get(entryInfo.lastInsertRowid);
-  res.json({ stopped: true, elapsedMinutes: elapsedMins, entry });
+  const result = finalizeTimer(db, active);
+  res.json({ stopped: true, ...result });
 });
 
 router.post('/submit-week', (req, res) => {
