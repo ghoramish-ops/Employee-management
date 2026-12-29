@@ -5,6 +5,17 @@ const { getDb } = require('../database/db');
 const { validateTimeEntry, parsePositiveInt } = require('../services/validation');
 
 const router = express.Router();
+const ENTRY_STATUSES = ['Draft', 'Pending', 'Approved', 'Declined'];
+function recalculateProjectHours(db, ids) {
+  for (const id of new Set(ids.filter(Boolean))) {
+    db.prepare("UPDATE projects SET tracked_hours = COALESCE((SELECT SUM(duration_minutes) / 60.0 FROM time_entries WHERE project_id = ?), 0), updated_at = datetime('now') WHERE id = ?").run(id, id);
+  }
+}
+function validReferences(db, employeeId, projectId) {
+  if (!db.prepare('SELECT id FROM employees WHERE id = ? AND is_active = 1').get(employeeId)) return 'Please select an active employee.';
+  if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return 'Selected project does not exist.';
+  return '';
+}
 
 router.get('/', (req, res) => {
   const db = getDb();
@@ -80,8 +91,12 @@ router.get('/timer', (_req, res) => {
 
 router.post('/timer/start', (req, res) => {
   const db = getDb();
-  const employeeId = parsePositiveInt(req.body.employee_id) || 1;
-  const projectId = req.body.project_id ? parsePositiveInt(req.body.project_id) : 1;
+  const employeeId = parsePositiveInt(req.body.employee_id);
+  const projectId = req.body.project_id ? parsePositiveInt(req.body.project_id) : null;
+  if (!employeeId) return res.status(400).json({ error: 'Please select an employee before starting the timer.' });
+  if (req.body.project_id && !projectId) return res.status(400).json({ error: 'Invalid project ID.' });
+  const referenceError = validReferences(db, employeeId, projectId);
+  if (referenceError) return res.status(400).json({ error: referenceError });
   const taskTitle = String(req.body.task_title || '').trim().slice(0, 180) || 'Focused studio work';
   db.prepare('UPDATE active_timers SET is_running = 0 WHERE is_running = 1').run();
   const info = db.prepare(`
@@ -112,16 +127,16 @@ router.post('/timer/stop', (_req, res) => {
     VALUES (?, ?, ?, ?, '09:00', ?, 'Productive', 'Draft', 'Logged from live timer.')
   `).run(active.employee_id, active.project_id, active.task_title, today, elapsedMins);
 
-  if (active.project_id) {
-    db.prepare('UPDATE projects SET tracked_hours = tracked_hours + ? WHERE id = ?').run(elapsedMins / 60, active.project_id);
-  }
+  if (active.project_id) recalculateProjectHours(db, [active.project_id]);
   const entry = db.prepare('SELECT * FROM time_entries WHERE id = ?').get(entryInfo.lastInsertRowid);
   res.json({ stopped: true, elapsedMinutes: elapsedMins, entry });
 });
 
 router.post('/submit-week', (req, res) => {
   const db = getDb();
-  const employeeId = parsePositiveInt(req.body.employee_id) || 1;
+  const employeeId = parsePositiveInt(req.body.employee_id);
+  if (!employeeId) return res.status(400).json({ error: 'Please select an employee.' });
+  if (!db.prepare('SELECT id FROM employees WHERE id = ? AND is_active = 1').get(employeeId)) return res.status(404).json({ error: 'Employee not found or inactive.' });
   const info = db.prepare("UPDATE time_entries SET status = 'Pending', updated_at = datetime('now') WHERE employee_id = ? AND status = 'Draft'").run(employeeId);
   res.json({ submitted: info.changes });
 });
@@ -139,14 +154,15 @@ router.post('/', (req, res) => {
   if (!check.valid) return res.status(400).json({ error: 'Validation failed.', errors: check.errors });
   const d = check.data;
   const db = getDb();
+  if (req.body.project_id && !d.project_id) return res.status(400).json({ error: 'Invalid project ID.' });
+  const referenceError = validReferences(db, d.employee_id, d.project_id);
+  if (referenceError) return res.status(400).json({ error: referenceError });
   const info = db.prepare(`
     INSERT INTO time_entries (employee_id, project_id, task_title, entry_date, start_time, duration_minutes, category, status, notes)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(d.employee_id, d.project_id, d.task_title, d.entry_date, d.start_time, d.duration_minutes, d.category, d.status, d.notes);
 
-  if (d.project_id) {
-    db.prepare('UPDATE projects SET tracked_hours = tracked_hours + ? WHERE id = ?').run(d.duration_minutes / 60, d.project_id);
-  }
+  if (d.project_id) recalculateProjectHours(db, [d.project_id]);
   const record = db.prepare(`
     SELECT te.*, e.name AS employee_name, p.name AS project_name, p.color AS project_color
     FROM time_entries te
@@ -176,20 +192,27 @@ router.patch('/:id', (req, res) => {
   const check = validateTimeEntry(merged);
   if (!check.valid) return res.status(400).json({ error: 'Validation failed.', errors: check.errors });
   const d = check.data;
+  if (req.body.project_id && !d.project_id) return res.status(400).json({ error: 'Invalid project ID.' });
+  const referenceError = validReferences(db, d.employee_id, d.project_id);
+  if (referenceError) return res.status(400).json({ error: referenceError });
   db.prepare(`
     UPDATE time_entries
     SET employee_id = ?, project_id = ?, task_title = ?, entry_date = ?, start_time = ?,
         duration_minutes = ?, category = ?, status = ?, notes = ?, updated_at = datetime('now')
     WHERE id = ?
   `).run(d.employee_id, d.project_id, d.task_title, d.entry_date, d.start_time, d.duration_minutes, d.category, d.status, d.notes, id);
+  recalculateProjectHours(db, [existing.project_id, d.project_id]);
   res.json(db.prepare('SELECT * FROM time_entries WHERE id = ?').get(id));
 });
 
 router.delete('/:id', (req, res) => {
   const id = parsePositiveInt(req.params.id);
   if (!id) return res.status(400).json({ error: 'Invalid time entry ID.' });
-  const info = getDb().prepare('DELETE FROM time_entries WHERE id = ?').run(id);
-  if (info.changes === 0) return res.status(404).json({ error: 'Time entry not found.' });
+  const db = getDb();
+  const existing = db.prepare('SELECT project_id FROM time_entries WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Time entry not found.' });
+  db.prepare('DELETE FROM time_entries WHERE id = ?').run(id);
+  if (existing.project_id) recalculateProjectHours(db, [existing.project_id]);
   res.json({ deleted: true, id });
 });
 
