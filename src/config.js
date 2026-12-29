@@ -34,6 +34,7 @@ const config = {
   nodeEnv: process.env.NODE_ENV || 'development',
   accessUsername: process.env.ACCESS_USERNAME || 'admin',
   accessPassword: process.env.ACCESS_PASSWORD || '',
+  timeZone: process.env.APP_TIME_ZONE || 'Asia/Dhaka',
   dbPath: path.resolve(ROOT_DIR, process.env.DB_PATH || './data/horalo.db'),
   rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 60_000,
   rateLimitMax: Number(process.env.RATE_LIMIT_MAX) || 300,
