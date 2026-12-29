@@ -2,18 +2,17 @@
 
 const express = require('../utils/httpCompat');
 const { getDb } = require('../database/db');
+const { localDateString, mondayOfWeek, formatUtcDate } = require('../utils/dates');
 
 const router = express.Router();
 
 router.get('/', (req, res) => {
   const db = getDb();
-  const today = new Date();
-  const todayIso = today.toISOString().slice(0, 10);
-  const weekStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
-  weekStart.setUTCDate(weekStart.getUTCDate() - ((weekStart.getUTCDay() + 6) % 7));
+  const todayIso = localDateString();
+  const weekStart = mondayOfWeek(todayIso);
   const weekEnd = new Date(weekStart); weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
   const previousWeekStart = new Date(weekStart); previousWeekStart.setUTCDate(previousWeekStart.getUTCDate() - 7);
-  const iso = (date) => date.toISOString().slice(0, 10);
+  const iso = formatUtcDate;
   const totalTrackedRow = db.prepare('SELECT COALESCE(SUM(tracked_hours), 0) AS total FROM projects').get();
   const empCount = db.prepare('SELECT COUNT(*) AS c FROM employees WHERE is_active = 1').get();
   const workingNow = db.prepare("SELECT COUNT(*) AS c FROM employees WHERE is_active = 1 AND status IN ('Working','In meeting')").get();
