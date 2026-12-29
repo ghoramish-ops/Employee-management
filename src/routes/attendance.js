@@ -9,8 +9,8 @@ const router = express.Router();
 
 router.get('/', (req, res) => {
   const db = getDb();
-  const date = req.query.date === undefined ? new Date().toISOString().slice(0, 10) : String(req.query.date);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date + 'T00:00:00.000Z').toISOString().slice(0, 10) !== date) return res.status(400).json({ error: 'Date must be a valid YYYY-MM-DD date.' });
+  const date = req.query.date === undefined ? localDateString() : String(req.query.date);
+  if (!isValidDateString(date)) return res.status(400).json({ error: 'Date must be a valid YYYY-MM-DD date.' });
   const records = db.prepare(`
     SELECT a.*, e.name AS employee_name, e.title, e.team, e.initials, e.avatar_color, e.location
     FROM attendance_records a
@@ -41,7 +41,7 @@ router.post('/', (req, res) => {
   const checkIn = req.body.check_in ? String(req.body.check_in).slice(0, 10) : null;
   const shiftName = String(req.body.shift_name || 'Day Shift (09:00–17:30)').slice(0, 80);
 
-  if (!employeeId || !/^\d{4}-\d{2}-\d{2}$/.test(recordDate) || new Date(recordDate + 'T00:00:00.000Z').toISOString().slice(0, 10) !== recordDate || !['On time', 'Late', 'Remote', 'On leave', 'Absent'].includes(status)) {
+  if (!employeeId || !isValidDateString(recordDate) || !['On time', 'Late', 'Remote', 'On leave', 'Absent'].includes(status)) {
     return res.status(400).json({ error: 'Valid employee and attendance status are required.' });
   }
 
