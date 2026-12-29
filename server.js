@@ -7,8 +7,12 @@ const { getDb } = require('./src/database/db');
 const { seedDatabase } = require('./src/database/seed');
 const { securityHeaders } = require('./src/middleware/security');
 const { rateLimiter } = require('./src/middleware/rateLimit');
+const { accessControl } = require('./src/middleware/accessControl');
 const { csrfProtection, issueCsrfToken, getCookieToken } = require('./src/middleware/csrf');
 const { notFoundHandler, errorHandler } = require('./src/middleware/errors');
+
+if (config.nodeEnv === 'production' && !config.accessPassword) throw new Error('ACCESS_PASSWORD is required in production (minimum 16 characters).');
+if (config.accessPassword && config.accessPassword.length < 16) throw new Error('ACCESS_PASSWORD must be at least 16 characters.');
 
 // Initialize SQLite schema and idempotent seed
 const db = getDb();
@@ -27,6 +31,7 @@ try {
 app.use(securityHeaders);
 app.use(express.json({ limit: '1mb' }));
 app.use(rateLimiter);
+app.use(accessControl);
 app.use(csrfProtection);
 
 // Health & anonymous CSRF bootstrap endpoints (NO auth!)
@@ -34,7 +39,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
     app: 'horalo-clone',
-    loginRequired: false,
+    loginRequired: Boolean(config.accessPassword),
     dbDriver: db.driver,
     timestamp: new Date().toISOString()
   });
@@ -96,7 +101,7 @@ if (require.main === module) {
   const server = app.listen(config.port, config.host, () => {
     console.log(`[horalo-clone] Listening on http://${config.host}:${config.port}`);
     console.log(`[horalo-clone] DB driver: ${db.driver} | Seeded: ${seedResult.seeded} (${seedResult.employees} employees)`);
-    console.log('[horalo-clone] Mode: Login-free direct dashboard');
+    console.log('[horalo-clone] Access protection: ' + (config.accessPassword ? 'enabled' : 'disabled (local development only)'));
   });
 
   const shutdown = () => {

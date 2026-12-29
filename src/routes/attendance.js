@@ -3,12 +3,14 @@
 const express = require('../utils/httpCompat');
 const { getDb } = require('../database/db');
 const { parsePositiveInt } = require('../services/validation');
+const { localDateString, isValidDateString } = require('../utils/dates');
 
 const router = express.Router();
 
 router.get('/', (req, res) => {
   const db = getDb();
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || '')) ? req.query.date : '2026-12-30';
+  const date = req.query.date === undefined ? localDateString() : String(req.query.date);
+  if (!isValidDateString(date)) return res.status(400).json({ error: 'Date must be a valid YYYY-MM-DD date.' });
   const records = db.prepare(`
     SELECT a.*, e.name AS employee_name, e.title, e.team, e.initials, e.avatar_color, e.location
     FROM attendance_records a
@@ -33,16 +35,17 @@ router.get('/', (req, res) => {
 router.post('/', (req, res) => {
   const db = getDb();
   const employeeId = parsePositiveInt(req.body.employee_id);
-  const recordDate = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body.record_date || '')) ? req.body.record_date : '2026-12-30';
+  const recordDate = req.body.record_date === undefined ? localDateString() : String(req.body.record_date);
   const status = String(req.body.status || 'On time');
   const mode = req.body.mode === 'Remote' ? 'Remote' : 'Office';
   const checkIn = req.body.check_in ? String(req.body.check_in).slice(0, 10) : null;
   const shiftName = String(req.body.shift_name || 'Day Shift (09:00–17:30)').slice(0, 80);
 
-  if (!employeeId || !['On time', 'Late', 'Remote', 'On leave', 'Absent'].includes(status)) {
+  if (!employeeId || !isValidDateString(recordDate) || !['On time', 'Late', 'Remote', 'On leave', 'Absent'].includes(status)) {
     return res.status(400).json({ error: 'Valid employee and attendance status are required.' });
   }
 
+  if (!db.prepare('SELECT id FROM employees WHERE id = ? AND is_active = 1').get(employeeId)) return res.status(404).json({ error: 'Employee not found or inactive.' });
   db.prepare(`
     INSERT INTO attendance_records (employee_id, record_date, shift_name, check_in, mode, status)
     VALUES (?, ?, ?, ?, ?, ?)
